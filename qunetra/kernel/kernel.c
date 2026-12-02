@@ -98,6 +98,15 @@ static uint64 getSectorSize(const uint64 sectors, const char** memUnit) {
 	else if (sectors >= 2ULL)             { *memUnit = " KiB"; return sectors / 2ULL; }
 	else { *memUnit = " B"; return sectors * 512ULL; }
 }
+static void prtVersion() {
+	const uint8 l = 19 - strLen(KERNEL_VERSION_STR), h = l / 2;
+	kprintf("%q=-=-=-= ", 4);
+	for (uint8 i = 0; i < h; i++) putChar(' ');
+	kprintf("%q" KERNEL_VERSION_STR, 13);
+	for (uint8 i = 0; i < h; i++) putChar(' ');
+	if (l % 2 == 1) putChar(' ');
+	kprintf(" %q=-=-=-=\n", 4);
+}
 
 extern void qunetraStart();
 extern void qunetraLoop(const char keyPressed);
@@ -112,7 +121,7 @@ void kernel_main(const uint32 magic, const uint32 addr) {
 	heap_init();
 	lfbFill(0);
 	kprintf("%q=-=-=-=-=-=-= %qQunetra %q=-=-=-=-=-=-=\n", 4, 13, 4);
-	kprintf("%q=-=-=-=  %q" KERNEL_VERSION_STR "  %q=-=-=-=\n", 4, 13, 4);
+	prtVersion();
 	prtState("Magic number", true);
 	prtState("LFB", lfb);
 	prtState("Console", console);

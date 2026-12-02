@@ -24,6 +24,9 @@
 #include "../qunetra/kernel/console.h" // IWYU pragma: keep
 #include "../qunetra/kernel/kernel_info.h" // IWYU pragma: keep
 
+#ifdef QUNETRA_BROWSER
+#include "../qunetra/browser/browser.h"
+#endif
 #ifdef QUNETRA_MEMORY
 #include "../qunetra/utility/memory.h"
 #endif

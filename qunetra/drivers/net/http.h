@@ -30,6 +30,15 @@
 #define HTTP_ERR_TRUNCATED -6
 #define HTTP_ERR_TLS       -7
 
+int webOpen(const char* url);
+uint16 webRead(uint8* buf, const uint16 max);
+uint32 webReadFull(uint8* buf, const uint32 size);
+state webReadLine(char* buf, const uint16 size);
+state webLineComplete();
+int webError();
+int webStatus();
+state webIsOpen();
+void webClose();
 int httpGet(const char* host, const uint16 port, const char* path, void (*sink)(const uint8* data, const uint16 len));
 int httpsGet(const char* host, const uint16 port, const char* path, void (*sink)(const uint8* data, const uint16 len));
 int httpGetUrl(const char* url, void (*sink)(const uint8* data, const uint16 len));

@@ -305,18 +305,28 @@ void setCharCLI(const char c) {
 #define __getFile_TC__(i)  const uint64 fs = findFile(curDir, argv[i]); if (fs)  { kprintf("%qFile '%s' already exists!\n", 20, argv[i]); return; }
 #define __getFile_TC_for__ const uint64 fs = findFile(curDir, argv[i]); if (fs)  { kprintf("%qFile '%s' already exists!\n", 20, argv[i]); continue; }
 
-static void printSink(const uint8* d, const uint16 n) {
-	for (uint16 i = 0; i < n; i++) {
-		const uint8 c = d[i];
-		if (c == '\n' || c == '\t' || (c >= 32 && c < 127)) putChar((char)c);
-		else if (c != '\r') putChar('.');
+static void printText(const char* s) {
+	for (; *s; s++) {
+		const uint8 c = (uint8)*s;
+		putChar((c == '\t' || (c >= 32 && c < 127)) ? (char)c : '.');
 	}
 }
 __nqc__(github) { __qccu__(3, 4, "<user> <repo name> <path> [branch (default: main)]")
 	char url[512];
 	const char* file = argv[3][0] == '/' ? argv[3] + 1 : argv[3];
 	strConvert(url, sizeof(url), "https://raw.githubusercontent.com/%s/%s/%s/%s", argv[1], argv[2], argc == 5 ? argv[4] : "main", file);
-	httpGetUrl(url, printSink);
+	const int status = webOpen(url);
+	if (status < 0) kprintf("%q[%s%s%s]\n", 20, httpErrorText(status), status == HTTP_ERR_TLS ? ": " : "", status == HTTP_ERR_TLS ? httpErrorDetail() : "");
+	else if (status != 200) kprintf("%q[HTTP %d]\n", 20, status);
+	else {
+		char line[512];
+		while (webReadLine(line, sizeof(line))) {
+			printText(line);
+			if (webLineComplete()) putChar('\n');
+		}
+		if (webError()) kprintf("%q[%s]\n", 20, httpErrorText(webError()));
+	}
+	webClose();
 }
 extern void drawCursorRaw();
 __nqc__(clear) { __qcdb__

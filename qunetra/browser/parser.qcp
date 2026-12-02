@@ -1,0 +1,5 @@
+setprt(kprintf)
+
+func qcp_test()
+	println("Hello, World from QCP!")
+end

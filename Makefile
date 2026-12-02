@@ -1,32 +1,39 @@
-CC  = gcc
-ASM = nasm
-
-BIN_DIR  = .bin
-OBJ_DIR  = .obj
-ISO_DIR  = iso
-ISO      = qunetra.iso
-KERNEL   = $(BIN_DIR)/kernel.bin
-IMG      = qunetra.img
-IMG_SIZE = 64 # MiB
-
-WIDTH = 1280
-HEIGHT = 720
-
+# = = = = = = = = = = = = = = = = = = = =
+CC           = gcc
+ASM          = nasm
+QCP          = ./qcp
+# = = = = = = = = = = = = = = = = = = = =
+BIN_DIR      = .bin
+OBJ_DIR      = .obj
+ISO_DIR      = iso
+ISO          = qunetra.iso
+KERNEL       = $(BIN_DIR)/kernel.bin
+IMG          = qunetra.img
+IMG_SIZE     = 64 # MiB
+# = = = = = = = = = = = = = = = = = = = =
+WIDTH        = 1280
+HEIGHT       = 720
+# = = = = = = = = = = = = = = = = = = = =
 STORAGE_TYPE = AHCI # ATA / AHCI
+
+
 
 CFLAGS   = -std=gnu99 -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-builtin -mgeneral-regs-only -fcf-protection=none -O2 -Wall -Wextra -I. -Iinclude
 ASMFLAGS = -f elf32
 LDFLAGS  = -m32 -nostdlib -no-pie -T qunetra/boot/linker.ld
+QCPFLAGS = -cie -mir
 NET_ARGS = -netdev user,id=net0 -device e1000,netdev=net0
 
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
 
 C_SRCS   = $(call rwildcard,.,*.c)
 ASM_SRCS = $(call rwildcard,.,*.asm)
+QCP_SRCS = $(call rwildcard,.,*.qcp)
 
 OBJ_C   = $(patsubst ./%.c, $(OBJ_DIR)/%.o, $(C_SRCS))
 OBJ_ASM = $(patsubst ./%.asm, $(OBJ_DIR)/%_asm.o, $(ASM_SRCS))
-OBJECTS = $(OBJ_ASM) $(OBJ_C)
+OBJ_QCP = $(patsubst ./%.qcp, $(OBJ_DIR)/%_qcp.o, $(QCP_SRCS))
+OBJECTS = $(OBJ_ASM) $(OBJ_C) $(OBJ_QCP)
 
 CLR_ESC    = \033[1;38;5;
 BRACKET    = $(CLR_ESC)240m
@@ -36,8 +43,7 @@ GREEN      = $(CLR_ESC)34m
 SIZE_COLOR = $(CLR_ESC)214m
 C_COLOR    = $(CLR_ESC)39m
 ASM_COLOR  = $(CLR_ESC)99m
-
-
+QCP_COLOR  = $(CLR_ESC)176m
 
 define CHECK_TOOL
 	@if ! command -v $(1) >/dev/null 2>&1; then \
@@ -95,6 +101,12 @@ $(OBJ_DIR)/%_asm.o: %.asm | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(ASM) $(ASMFLAGS) $< -o $@
 	@printf "$(BRACKET)[$(ASM_COLOR)ASM$(BRACKET)] $(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+
+$(OBJ_DIR)/%_qcp.o: %.qcp | $(OBJ_DIR)
+	@mkdir -p $(dir $@)
+	@$(QCP) -rio -dmo $(QCPFLAGS) -bfc "$(patsubst %/,%,$(dir $@))" -i $<
+	@$(CC) $(CFLAGS) -c "$(patsubst %/,%,$(dir $@))/_qcp_$(notdir $*).c" -o $@
+	@printf "$(BRACKET)[$(QCP_COLOR)QCP$(BRACKET)] $(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
 
 $(BIN_DIR) $(OBJ_DIR):
 	@printf "$(BRACKET)[ - ]$(LIGHT_TEXT) = = = = = = = = = = = = = = = >\n"
