@@ -1,3 +1,4 @@
+PRT_MODE    ?= 2 # 1 - per file | 2 - per ext
 # = = = = = = = = = = = = = = = = = = = =
 CC           = gcc
 ASM          = nasm
@@ -88,25 +89,92 @@ $(BIN_DIR)/$(ISO): $(KERNEL) grub.cfg
 	@rm -rf $(ISO_DIR)
 	@printf "$(GREEN)ISO is ready: $(LIGHT_TEXT)$@$(TEXT)\n"
 
-$(KERNEL): $(OBJECTS) | $(BIN_DIR)
+$(KERNEL): $(OBJECTS) qcp-done | $(BIN_DIR)
 	@$(CC) $(LDFLAGS) -o $@ $(OBJECTS)
 	@printf "$(LIGHT_TEXT)Kernel linked successfully!\n"
+
+CF      = $(OBJ_DIR)/.cc
+C_ALL   = $(words $(C_SRCS))
+ASM_ALL = $(words $(ASM_SRCS))
+QCP_ALL = $(words $(QCP_SRCS))
+define add_cf
+	@clr="$(1)"; total=$(2); cur=0; \
+	if [ -f "$(CF)" ]; then cur=$$(cat "$(CF)"); fi; \
+	next=$$((cur + 1)); \
+	printf "%d\n" "$$next" > "$(CF)"; \
+	printf "\033[1;38;5;246m|$$clr"; \
+	p=$$(($$next * 100 / $$total)); \
+	f=$$(($$p / 5)); \
+	for i in $$(seq 1 $$f); do printf "#"; done; \
+	printf "\033[1;38;5;240m"; \
+	for i in $$(seq 1 $$((20 - $$f))); do printf "-"; done; \
+	if [ "$$p" -lt 100 ]; then sp=" "; elif [ "$$p" -lt 10 ]; then sp="  "; else sp=""; fi; \
+	printf "\033[1;38;5;246m| (\033[1;38;5;250m%s%d\033[1;38;5;246m%%) \033[1;38;5;250m%03d\033[1;38;5;246m/\033[1;38;5;250m%03d\033[1;38;5;254m: " "$$sp" "$$p" "$$next" "$$total"
+endef
+
+asm-done: $(OBJ_ASM)
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\n"
+endif
+	@printf "0\n" > "$(CF)"
+c-done: $(OBJ_C) | asm-done
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\n"
+endif
+	@printf "0\n" > "$(CF)"
+qcp-done: $(OBJ_QCP) | c-done
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\n"
+endif
+	@printf "0\n" > "$(CF)"
+
+$(OBJ_ASM):
+$(OBJ_C): | asm-done
+$(OBJ_QCP): | c-done
 
 $(OBJ_DIR)/%.o: %.c | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) -c $< -o $@
-	@printf "$(BRACKET)[$(C_COLOR) C $(BRACKET)] $(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\r"
+endif
+	@printf "$(BRACKET)[$(C_COLOR) C $(BRACKET)] "
+ifeq ($(strip $(PRT_MODE)),1)
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+else ifeq ($(strip $(PRT_MODE)),2)
+	@$(call add_cf,$(C_COLOR),$(C_ALL))
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
+endif
+
 
 $(OBJ_DIR)/%_asm.o: %.asm | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(ASM) $(ASMFLAGS) $< -o $@
-	@printf "$(BRACKET)[$(ASM_COLOR)ASM$(BRACKET)] $(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\r"
+endif
+	@printf "$(BRACKET)[$(ASM_COLOR)ASM$(BRACKET)] "
+ifeq ($(strip $(PRT_MODE)),1)
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+else ifeq ($(strip $(PRT_MODE)),2)
+	@$(call add_cf,$(ASM_COLOR),$(ASM_ALL))
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
+endif
 
 $(OBJ_DIR)/%_qcp.o: %.qcp | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(QCP) -rio -dmo $(QCPFLAGS) -bfc "$(patsubst %/,%,$(dir $@))" -i $<
 	@$(CC) $(CFLAGS) -c "$(patsubst %/,%,$(dir $@))/_qcp_$(notdir $*).c" -o $@
-	@printf "$(BRACKET)[$(QCP_COLOR)QCP$(BRACKET)] $(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+ifeq ($(strip $(PRT_MODE)),2)
+	@printf "\r"
+endif
+	@printf "$(BRACKET)[$(QCP_COLOR)QCP$(BRACKET)] "
+ifeq ($(strip $(PRT_MODE)),1)
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
+else ifeq ($(strip $(PRT_MODE)),2)
+	@$(call add_cf,$(QCP_COLOR),$(QCP_ALL))
+	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
+endif
 
 $(BIN_DIR) $(OBJ_DIR):
 	@printf "$(BRACKET)[ - ]$(LIGHT_TEXT) = = = = = = = = = = = = = = = >\n"
