@@ -22,7 +22,7 @@
 
 #include "../utility/types.h"
 
-void setBrowserBorder(const uint32 startX, const uint32 startY, const uint32 endX, const uint32 endY);
+void setBrowserWindow(const uint32 posX, const uint32 posY, const uint32 width, const uint32 height);
 void openWebsite(const char* url);
 
 #endif

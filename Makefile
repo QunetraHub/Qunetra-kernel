@@ -1,3 +1,22 @@
+# /*
+#  * Copyright (c) 2026 Qunerum
+#  *
+#  * This file is part of Qunetra.
+#  *
+#  * Qunetra is free software: you can redistribute it and/or modify
+#  * it under the terms of the GNU General Public License as published by
+#  * the Free Software Foundation, either version 3 of the License, or
+#  * (at your option) any later version.
+#  *
+#  * Qunetra is distributed in the hope that it will be useful,
+#  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+#  * GNU General Public License for more details.
+#  *
+#  * You should have received a copy of the GNU General Public License
+#  * along with Qunetra. If not, see <https://www.gnu.org/licenses/>.
+#  */
+
 PRT_MODE    ?= 2 # 1 - per file | 2 - per ext
 # = = = = = = = = = = = = = = = = = = = =
 CC           = gcc
@@ -102,14 +121,14 @@ define add_cf
 	if [ -f "$(CF)" ]; then cur=$$(cat "$(CF)"); fi; \
 	next=$$((cur + 1)); \
 	printf "%d\n" "$$next" > "$(CF)"; \
-	printf "\033[1;38;5;246m|$$clr"; \
+	printf "$(TEXT)|$$clr"; \
 	p=$$(($$next * 100 / $$total)); \
 	f=$$(($$p / 5)); \
 	for i in $$(seq 1 $$f); do printf "#"; done; \
-	printf "\033[1;38;5;240m"; \
+	printf "$(BRACKET)"; \
 	for i in $$(seq 1 $$((20 - $$f))); do printf "-"; done; \
 	if [ "$$p" -lt 10 ]; then sp="  "; elif [ "$$p" -lt 100 ]; then sp=" "; else sp=""; fi; \
-	printf "\033[1;38;5;246m| (\033[1;38;5;250m%s%d\033[1;38;5;246m%%) \033[1;38;5;250m%03d\033[1;38;5;246m/\033[1;38;5;250m%03d\033[1;38;5;254m: " "$$sp" "$$p" "$$next" "$$total"
+	printf "$(TEXT)| ($(LIGHT_TEXT)%s%d$(TEXT)%%) $(LIGHT_TEXT)%03d$(TEXT)/$(LIGHT_TEXT)%03d$(CLR_ESC)254m: " "$$sp" "$$p" "$$next" "$$total"
 endef
 
 asm-done: $(OBJ_ASM)

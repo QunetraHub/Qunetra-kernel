@@ -12,11 +12,12 @@
 //	#define QUNETRA_FS
 #include "qunetra.h" // IWYU pragma: keep
 
-extern void qcp_test();
 // Calls functions before the loop
 void qunetraStart() {
 	addQunetraBaseCommands();
-	qcp_test();
+	kprintf("Hello!\n");
+	setBrowserWindow(400, 50, 720, 360);
+	openWebsite("qunetra-test.exp");
 }
 // The system's main loop passes the currently pressed keyboard key
 void qunetraLoop(const char keyPressed) {
