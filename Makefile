@@ -108,7 +108,7 @@ define add_cf
 	for i in $$(seq 1 $$f); do printf "#"; done; \
 	printf "\033[1;38;5;240m"; \
 	for i in $$(seq 1 $$((20 - $$f))); do printf "-"; done; \
-	if [ "$$p" -lt 100 ]; then sp=" "; elif [ "$$p" -lt 10 ]; then sp="  "; else sp=""; fi; \
+	if [ "$$p" -lt 10 ]; then sp="  "; elif [ "$$p" -lt 100 ]; then sp=" "; else sp=""; fi; \
 	printf "\033[1;38;5;246m| (\033[1;38;5;250m%s%d\033[1;38;5;246m%%) \033[1;38;5;250m%03d\033[1;38;5;246m/\033[1;38;5;250m%03d\033[1;38;5;254m: " "$$sp" "$$p" "$$next" "$$total"
 endef
 
