@@ -1,7 +1,12 @@
 setprt(kprintf)
+use(text)
 
 str browserLine(512)
-
 func parseLine()
-	println("=> '", s:browserLine, "' <=")
+	bool8 sts()
+	text startWith(browserLine, sts, 0, "meta:")
+	if (sts) 
+		print("> ")
+	end
+	println(s:browserLine)
 end
