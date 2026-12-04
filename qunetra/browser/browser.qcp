@@ -1,0 +1,7 @@
+setprt(kprintf)
+
+str browserLine(512)
+
+func parseLine()
+	println("=> '", s:browserLine, "' <=")
+end

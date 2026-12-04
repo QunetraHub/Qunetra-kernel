@@ -21,7 +21,7 @@
 #include "../kernel/console.h"
 #include "../utility/string.h"
 #include "../utility/types.h"
-#include "../drivers/lfb.h"
+// #include "../drivers/lfb.h"
 
 static uint32 startX = 0, startY = 0, sizeX = 0, sizeY = 0;
 void setBrowserWindow(const uint32 posX, const uint32 posY, const uint32 width, const uint32 height) {
@@ -29,7 +29,6 @@ void setBrowserWindow(const uint32 posX, const uint32 posY, const uint32 width, 
 	startY = posY;
 	sizeX = width;
 	sizeY = height;
-	drawRect(posX, posY, width, height, 0x99FF33);
 }
 void getSiteIndex(const char* qurl, char out[512]) {
 	const int status = webOpen("https://raw.githubusercontent.com/QunetraHub/web-registry/main/sites.txt");
@@ -72,16 +71,13 @@ void getSiteIndex(const char* qurl, char out[512]) {
 	}
 	webClose();
 }
+extern char browserLine[512];
+extern void parseLine();
 void openWebsite(const char* qurl) {
 	char url[512];
 	getSiteIndex(qurl, url);
 	const int status = webOpen(url);
 	if (status < 0) kprintf("%q[%s%s%s]\n", 20, httpErrorText(status), status == HTTP_ERR_TLS ? ": " : "", status == HTTP_ERR_TLS ? httpErrorDetail() : "");
 	else if (status != 200) kprintf("%q[HTTP %d]\n", 20, status);
-	else {
-		char line[512];
-		while (webReadLine(line, sizeof(line))) {
-			kprintf("%s\n", line);
-		}
-	}
+	else while (webReadLine(browserLine, sizeof(browserLine))) parseLine();
 }
