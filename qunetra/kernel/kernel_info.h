@@ -11,7 +11,7 @@
 
 #define KERNEL_VERSION_YEAR     26
 #define KERNEL_VERSION_MONTH    12
-#define KERNEL_VERSION_DAY      5
+#define KERNEL_VERSION_DAY      6
 
 #define _STRINGIFY2(x) #x
 #define _STRINGIFY(x)  _STRINGIFY2(x)
