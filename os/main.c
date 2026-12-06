@@ -17,7 +17,7 @@ void qunetraStart() {
 	addQunetraBaseCommands();
 	kprintf("Hello!\n");
 	setBrowserWindow(400, 50, 720, 360);
-	openWebsite("qunetra-test.exp");
+	openWebsite("qunetra-test.exp", true, true);
 }
 // The system's main loop passes the currently pressed keyboard key
 void qunetraLoop(const char keyPressed) {

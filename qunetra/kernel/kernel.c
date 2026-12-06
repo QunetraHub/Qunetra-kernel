@@ -110,6 +110,7 @@ static void prtVersion() {
 
 extern void qunetraStart();
 extern void qunetraLoop(const char keyPressed);
+extern void updateWebsite();
 extern void drawCursor();
 
 void kernel_main(const uint32 magic, const uint32 addr) {
@@ -169,6 +170,7 @@ void kernel_main(const uint32 magic, const uint32 addr) {
 		const char c = keyboardGet();
 		setCharCLI(c);
 		netPoll();
+		updateWebsite();
 		qunetraLoop(c);
 		drawCursor();
 	}

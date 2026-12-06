@@ -23,6 +23,6 @@
 #include "../utility/types.h"
 
 void setBrowserWindow(const uint32 posX, const uint32 posY, const uint32 width, const uint32 height);
-void openWebsite(const char* url);
+void openWebsite(const char* url, const state drawTitle, const state drawBorder);
 
 #endif

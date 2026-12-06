@@ -3,15 +3,15 @@
 
 #define KERNEL_NAME "Qunetra"
 
-// last: 0.19.9.6:26.12.2
+// last: 0.19.11.2:26.12.3
 #define KERNEL_VERSION_MAJOR    0
 #define KERNEL_VERSION_MINOR    19
-#define KERNEL_VERSION_PATCH    11
-#define KERNEL_VERSION_REVISION 2
+#define KERNEL_VERSION_PATCH    12
+#define KERNEL_VERSION_REVISION 20
 
 #define KERNEL_VERSION_YEAR     26
 #define KERNEL_VERSION_MONTH    12
-#define KERNEL_VERSION_DAY      3
+#define KERNEL_VERSION_DAY      5
 
 #define _STRINGIFY2(x) #x
 #define _STRINGIFY(x)  _STRINGIFY2(x)

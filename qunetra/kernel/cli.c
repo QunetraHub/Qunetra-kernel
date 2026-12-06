@@ -85,6 +85,7 @@ void setCLIState(const state _state) {
 	if (CLIDisabled) eraseLine();
 	else if (wasDisabled) needPrompt = true;
 }
+state getCLIState() { return !CLIDisabled; }
 state addCmd(const char* name, const char* help, cliAction action) {
 	if (!name || name[0] == '\0' || !action || cmdCount >= QUNETRA_CLI_MAX_CMDS) return false;
 	for (const char* p = name; *p != '\0'; p++) if (*p <= ' ' || *p == '"' || *p == '\\') return false;

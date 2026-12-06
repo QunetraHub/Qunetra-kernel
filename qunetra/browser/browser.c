@@ -18,17 +18,20 @@
  */
 
 #include "../drivers/net/http.h"
-#include "../kernel/console.h"
 #include "../utility/string.h"
+#include "../kernel/console.h"
 #include "../utility/types.h"
-// #include "../drivers/lfb.h"
+#include "../utility/math.h"
+#include "../drivers/lfb.h"
+#include "../kernel/cli.h"
 
 static uint32 startX = 0, startY = 0, sizeX = 0, sizeY = 0;
 void setBrowserWindow(const uint32 posX, const uint32 posY, const uint32 width, const uint32 height) {
-	startX = posX;
-	startY = posY;
-	sizeX = width;
-	sizeY = height;
+	const uint32 w = getWidth(), h = getHeight();
+	startX = kclamp64(posX, 1, w);
+	startY = kclamp64(posY, 41, h);
+	sizeX = kclamp64(width, 192, w);
+	sizeY = kclamp64(height, 108, h);
 }
 void getSiteIndex(const char* qurl, char out[512]) {
 	const int status = webOpen("https://raw.githubusercontent.com/QunetraHub/web-registry/main/sites.txt");
@@ -71,13 +74,72 @@ void getSiteIndex(const char* qurl, char out[512]) {
 	}
 	webClose();
 }
-extern char browserLine[512];
-extern void parseLine();
-void openWebsite(const char* qurl) {
-	char url[512];
+static state opened = false, cs = false, cls = false;
+static void closeWebsite() {
+	if (opened) {
+		opened = false;
+		setToDefaultPosition();
+		setConsoleState(cs);
+		setCLIState(cls);
+		webClose();
+	}
+}
+static uint32 webCursorX = 4, webCursorY = 4;
+void updateWebsite() {
+	//
+}
+#define wc(cmd) if (strStartWith(line, #cmd ":")) { strShiftLeft(line, sizeof(line), strLen(#cmd) + 1); strTrim(line);
+void openWebsite(const char* qurl, const state drawTitle, const state drawBorder) {
+	if (opened) return;
+	char url[512], line[512];
 	getSiteIndex(qurl, url);
 	const int status = webOpen(url);
 	if (status < 0) kprintf("%q[%s%s%s]\n", 20, httpErrorText(status), status == HTTP_ERR_TLS ? ": " : "", status == HTTP_ERR_TLS ? httpErrorDetail() : "");
 	else if (status != 200) kprintf("%q[HTTP %d]\n", 20, status);
-	else while (webReadLine(browserLine, sizeof(browserLine))) parseLine();
+	else {
+		opened = true;
+		cs = getConsoleState();
+		setConsoleState(false);
+		cls = getCLIState();
+		setCLIState(false);
+		if (drawTitle) {
+			if (drawBorder) {
+				drawRect(startX - 1, startY - 21, sizeX + 2, 21, 0xDDDDDD);
+				drawRect(startX, startY - 20, sizeX, 20, 0);
+			}
+			setNewTextPosition(startX + 6, startY - 18);
+			kprintf("Test website");
+		}
+		if (drawBorder) {
+			drawRect(startX - 1, startY - 1, sizeX + 2, sizeY + 2, 0xDDDDDD);
+			drawRect(startX, startY, sizeX, sizeY, 0);
+		}
+		// char area[33];
+		while (webReadLine(line, sizeof(line))) {
+			strTrim(line);
+			if (line[0] == '#') continue;
+			setNewTextPosition(startX + webCursorX, startY + webCursorY);
+			wc(h1)
+				setCharSize(1);
+				kprintf("%s\n", line);
+				webCursorY += 11;
+			} else
+			wc(h2)
+				setCharSize(2);
+				kprintf("%s\n", line);
+				webCursorY += 22;
+			} else
+			wc(h3)
+				setCharSize(3);
+				kprintf("%s\n", line);
+				webCursorY += 33;
+			} else
+			wc(t)
+				setCharSize(1);
+				kprintf("%s\n", line);
+				webCursorY += 11;
+			}
+		}
+	}
+	closeWebsite();
 }

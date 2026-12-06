@@ -24,8 +24,12 @@
 
 state initConsole();
 void setConsoleState(const state _state);
+state getConsoleState();
 void setCharSize(const uint32 newSize);
+uint32 getCharSize();
 void setCharColor(const uint8 newColor);
+void setNewTextPosition(const uint32 newX, const uint32 newY);
+void setToDefaultPosition();
 void putChar(const char c);
 void kprintf(const char *format, ...);
 

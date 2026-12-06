@@ -39,6 +39,7 @@ typedef void (*cliAction)(const int argc, char** argv);
 
 state initCLI();
 void setCLIState(const state _state);
+state getCLIState();
 void setCharCLI(const char c);
 
 state addCmd(const char* name, const char* help, cliAction action);

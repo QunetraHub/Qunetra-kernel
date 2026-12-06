@@ -98,12 +98,34 @@ state initConsole() {
 	return cursorY != 0;
 }
 void setConsoleState(const state _state) { consoleDisable = !_state; }
+state getConsoleState() { return !consoleDisable; }
 void setCharSize(const uint32 newSize) { mulPx = newSize; }
+uint32 getCharSize() { return mulPx; }
 void setCharColor(const uint8 newColor) { charColor = palette[newColor]; }
 static void nextLine() { scrollUpN(qFontY); }
+
+static state isCustom = false;
 static uint8 getClrState = 0, cGetClr = 0;
+static uint32 oldCurX = 0, oldCurY = 0, cusX = 0, cusY = 0;
+
+void setNewTextPosition(const uint32 newX, const uint32 newY) {
+	isCustom = true;
+	oldCurX = cursorX;
+	oldCurY = cursorY;
+	cursorX = 0;
+	cursorY = 0;
+	cusX = newX;
+	cusY = newY;
+}
+void setToDefaultPosition() {
+	isCustom = false;
+	cursorX = oldCurX;
+	cursorY = oldCurY;
+	cusX = 0;
+	cusY = 0;
+}
 void putChar(const char c) {
-	if (consoleDisable || c == '\0') return;
+	if ((consoleDisable && !isCustom) || c == '\0') return;
 	if (c == ' ') {
 		cursorX++;
 		return;
@@ -113,17 +135,26 @@ void putChar(const char c) {
 		return;
 	}
 	if (c == '\r') {
-		cursorX = cursorBorderX;
+		cursorX = isCustom ? 0 : cursorBorderX;
 		return;
 	}
 	if (c == '\n') {
-		cursorX = cursorBorderX;
-		nextLine();
+		if (isCustom) {
+			cursorX = 0;
+			cursorY += qFontY * mulPx;
+		} else {
+			cursorX = cursorBorderX;
+			nextLine();
+		}
 		return;
 	}
 	if (c == '\b') {
-		if (cursorX > cursorBorderX) cursorX--;
-		drawRect(cursorX * qFontX * mulPx, cursorY - (cursorBorderY * qFontY), qFontX * mulPx, qFontY * mulPx, 0);
+		const uint32 minX = isCustom ? 0 : cursorBorderX;
+		if (cursorX > minX) cursorX--;
+		const uint32
+			eraseX = isCustom ? (cusX + cursorX * qFontX * mulPx) : (cursorBorderX * qFontX * mulPx + cursorX * qFontX * mulPx),
+			eraseY = isCustom ? (cusY + cursorY) : (cursorY - (cursorBorderY * qFontY));
+		drawRect(eraseX, eraseY, qFontX * mulPx, qFontY * mulPx, 0);
 		return;
 	}
 	if (getClrState > 0) {
@@ -150,7 +181,9 @@ void putChar(const char c) {
 		getClrState = 1;
 		return;
 	}
-	const uint32 baseX = cursorX * qFontX * mulPx;
+	const uint32
+		baseX = isCustom ? (cusX + cursorX * qFontX * mulPx) : (cursorBorderX * qFontX * mulPx + cursorX * qFontX * mulPx),
+		baseY = isCustom ? (cusY + cursorY) : (cursorY - (cursorBorderY * qFontY));
 	for (uint8 ly = 0; ly < qFontY; ly++) {
 		uint8 x = 0;
 		for (uint8 lx = 0; lx < qFontMax; lx++) {
@@ -160,7 +193,9 @@ void putChar(const char c) {
 			if (isEnd) v = -v;
 			if (v > 10) {
 				const uint8 w = v - 10;
-				const uint32 px = baseX + (x * mulPx), py = cursorY + (ly * mulPx) - (cursorBorderY * qFontY);
+				const uint32
+					px = baseX + (x * mulPx),
+					py = baseY + (ly * mulPx);
 				drawRect(px, py, w * mulPx, mulPx, charColor);
 				x += w;
 			} else x += v;
@@ -169,12 +204,11 @@ void putChar(const char c) {
 	}
 	cursorX++;
 }
-void putStr(const char *str) { if (consoleDisable) return; while (*str != '\0') putChar(*(str++)); }
+void putStr(const char *str) { if (consoleDisable && !isCustom) return; while (*str != '\0') putChar(*(str++)); }
 static char tmp[65];
 static const char *digits = "0123456789abcdef", *Digits = "0123456789ABCDEF";
 static state du = false;
 static void putNumber(int32 value, const uint8 base) {
-	if (consoleDisable) return;
 	if (base != 2 && base != 10 && base != 16) return;
 	if (value == 0) {
 		putChar('0');
@@ -190,7 +224,6 @@ static void putNumber(int32 value, const uint8 base) {
 	while (i > 0) putChar(tmp[--i]);
 }
 static void putUNumber(uint32 value, const uint8 base) {
-	if (consoleDisable) return;
 	if (base != 2 && base != 10 && base != 16) return;
 	if (value == 0) {
 		putChar('0');
@@ -209,7 +242,7 @@ static uint8 charToNum(const char c) {
 }
 extern void strConvertV(char* buf, const uint size, const char* format, va_list args);
 void kprintf(const char *format, ...) {
-	if (consoleDisable || !format) return;
+	if ((consoleDisable && !isCustom) || !format) return;
 	va_list args;
 	va_start(args, format);
 	charColor = palette[13];
