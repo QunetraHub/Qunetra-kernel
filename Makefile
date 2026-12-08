@@ -17,7 +17,8 @@
 #  * along with Qunetra. If not, see <https://www.gnu.org/licenses/>.
 #  */
 
-PRT_MODE    ?= 2 # 1 - per file | 2 - per ext
+PRT_MODE        ?= 3 # 1 - per file | 2 - per ext | 3 - per ext (better)
+PRT_SLIDER_SIZE ?= 20 # only for PRT_MODE 2 & 3
 # = = = = = = = = = = = = = = = = = = = =
 CC           = gcc
 ASM          = nasm
@@ -116,33 +117,46 @@ CF      = $(OBJ_DIR)/.cc
 C_ALL   = $(words $(C_SRCS))
 ASM_ALL = $(words $(ASM_SRCS))
 QCP_ALL = $(words $(QCP_SRCS))
+
+ifeq ($(strip $(PRT_MODE)),2)
+	ST_FL = \#
+	ST_EM = -
+	ST_ST = |
+	ST_EN = |
+else ifeq ($(strip $(PRT_MODE)),3)
+	ST_FL = █
+	ST_EM = ░
+	ST_ST = ▶
+	ST_EN = ◀
+endif
+
 define add_cf
 	@clr="$(1)"; total=$(2); cur=0; \
 	if [ -f "$(CF)" ]; then cur=$$(cat "$(CF)"); fi; \
 	next=$$((cur + 1)); \
 	printf "%d\n" "$$next" > "$(CF)"; \
-	printf "$(TEXT)|$$clr"; \
+	printf "$(TEXT)$(ST_ST)$$clr"; \
 	p=$$(($$next * 100 / $$total)); \
-	f=$$(($$p / 5)); \
-	for i in $$(seq 1 $$f); do printf "#"; done; \
+	f=$$(($$p * $(PRT_SLIDER_SIZE) / 100)); \
+	for i in $$(seq 1 $$f); do printf "$(ST_FL)"; done; \
 	printf "$(BRACKET)"; \
-	for i in $$(seq 1 $$((20 - $$f))); do printf "-"; done; \
+	for i in $$(seq 1 $$(($(PRT_SLIDER_SIZE) - $$f))); do printf "$(ST_EM)"; done; \
 	if [ "$$p" -lt 10 ]; then sp="  "; elif [ "$$p" -lt 100 ]; then sp=" "; else sp=""; fi; \
-	printf "$(TEXT)| ($(LIGHT_TEXT)%s%d$(TEXT)%%) $(LIGHT_TEXT)%03d$(TEXT)/$(LIGHT_TEXT)%03d$(CLR_ESC)254m: " "$$sp" "$$p" "$$next" "$$total"
+	printf "$(TEXT)$(ST_EN) ($(LIGHT_TEXT)%s%d$(TEXT)%%) $(LIGHT_TEXT)%03d$(TEXT)/$(LIGHT_TEXT)%03d$(CLR_ESC)254m: " "$$sp" "$$p" "$$next" "$$total"
 endef
 
 asm-done: $(OBJ_ASM)
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\n"
 endif
 	@printf "0\n" > "$(CF)"
 c-done: $(OBJ_C) | asm-done
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\n"
 endif
 	@printf "0\n" > "$(CF)"
 qcp-done: $(OBJ_QCP) | c-done
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\n"
 endif
 	@printf "0\n" > "$(CF)"
@@ -154,13 +168,13 @@ $(OBJ_QCP): | c-done
 $(OBJ_DIR)/%.o: %.c | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) -c $< -o $@
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\r"
 endif
 	@printf "$(BRACKET)[$(C_COLOR) C $(BRACKET)] "
 ifeq ($(strip $(PRT_MODE)),1)
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
-else ifeq ($(strip $(PRT_MODE)),2)
+else ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@$(call add_cf,$(C_COLOR),$(C_ALL))
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
 endif
@@ -169,13 +183,13 @@ endif
 $(OBJ_DIR)/%_asm.o: %.asm | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(ASM) $(ASMFLAGS) $< -o $@
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\r"
 endif
 	@printf "$(BRACKET)[$(ASM_COLOR)ASM$(BRACKET)] "
 ifeq ($(strip $(PRT_MODE)),1)
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
-else ifeq ($(strip $(PRT_MODE)),2)
+else ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@$(call add_cf,$(ASM_COLOR),$(ASM_ALL))
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
 endif
@@ -184,13 +198,13 @@ $(OBJ_DIR)/%_qcp.o: %.qcp | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
 	@$(QCP) -rio -dmo $(QCPFLAGS) -bfc "$(patsubst %/,%,$(dir $@))" -i $<
 	@$(CC) $(CFLAGS) -c "$(patsubst %/,%,$(dir $@))/_qcp_$(notdir $*).c" -o $@
-ifeq ($(strip $(PRT_MODE)),2)
+ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@printf "\r"
 endif
 	@printf "$(BRACKET)[$(QCP_COLOR)QCP$(BRACKET)] "
 ifeq ($(strip $(PRT_MODE)),1)
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\n"
-else ifeq ($(strip $(PRT_MODE)),2)
+else ifneq ($(filter 2 3,$(strip $(PRT_MODE))),)
 	@$(call add_cf,$(QCP_COLOR),$(QCP_ALL))
 	@printf "$(TEXT)$(dir $<)$(LIGHT_TEXT)$(notdir $<)$(TEXT)\033[K"
 endif
